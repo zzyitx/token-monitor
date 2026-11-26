@@ -111,4 +111,6 @@ node --test tests/shared/codex*.test.js tests/shared/limitCollector.codex*.test.
 
 ## Collection sources
 
-Collection tries OAuth first and falls back to the app-server RPC (desktop app or CLI) where the OAuth failure allows it. Each RPC process uses the same isolated CODEX_HOME as its account. Readings report the RPC lane in `sourceDetail` (`app` or `cli`). Reset-credit enrichment remains independent.
+When the live Codex home selects a model provider on `https://gateway.zhengru.top` in `config.toml`, the widget and agent read the same upstream account as the `sub2api-quota-check` sidebar. The Sub2API deployment binds its quota endpoint to one account. It supplies the available 5-hour and 7-day windows, point balance and reset cards. Requests use no Codex credential. A deployment that only exposes a weekly window shows just that period.
+
+For other live providers and managed accounts, collection tries OAuth first and falls back to the app-server RPC (desktop app or CLI) where the OAuth failure allows it. Each RPC process uses the same isolated CODEX_HOME as its account. Readings report the RPC lane in `sourceDetail` (`app` or `cli`). Reset-credit enrichment remains independent.

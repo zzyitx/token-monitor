@@ -1830,6 +1830,21 @@ test('a Codex card keeps the page ordering and the banked resets', () => {
   assert.match(windows[0].text, /Reset 1h 0m/);
 });
 
+test('a Sub2API Codex card shows the weekly quota, point balance and reset cards', () => {
+  const card = dockView().renderProviderWindows({
+    provider: 'codex', source: 'api', accountName: 'Sub2API',
+    windows: [
+      { kind: 'weekly', remainingPercent: 91, usedPercent: 9 },
+      { kind: 'billing', label: 'Credits', metric: 'credits', currency: 'CREDITS', remaining: 12.5, showMeter: false }
+    ],
+    resetCredits: { availableCount: 2 }
+  }, '#10A37F');
+  const rows = [...card.walk()].filter(node => node.classNames.has('limit-window'));
+  assert.deepEqual(rows.map(row => row.children[0].children[0].textContent), ['Weekly', 'Credits', '2 resets']);
+  assert.match(rows[0].text, /91%/);
+  assert.match(rows[1].text, /12\.5/);
+});
+
 test('the Codex additional-limit preference reaches the card through its own settings', () => {
   const provider = {
     provider: 'codex',

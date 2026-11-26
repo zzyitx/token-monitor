@@ -92,6 +92,7 @@ function createEdgeDockController(deps) {
     installNonActivatingInput = () => {},
     primaryButtonDown = () => null,
     onToggleRateMode,
+    onOpenHome,
     onSwitchCodexAccount,
     canRefreshLimits = () => false,
     onRefreshLimits,
@@ -1370,25 +1371,35 @@ function createEdgeDockController(deps) {
     });
     // Clicks no longer pin the rail: that state had no clear meaning next to
     // the always-visible mode, and its only trace was an unexplained bar. A
-    // click on the peek handle reveals the rail; a click on a cell opens its
-    // card at once; a click on the live-rate readout switches tok/s and TPM,
-    // the same toggle the widget's own rate readout offers.
+    // click on the live-rate readout switches tok/s and TPM; otherwise a click
+    // on the rail (or peek handle) wakes the main window on Home when wired,
+    // falling back to revealing the rail / opening the cell's card.
     ipcMain.on('edgeDock:click', (event, payload) => {
       const surface = surfaceFor(event.sender);
       if (surface === 'peek') {
         if (peekMode !== 'handle') return;
         applyEffects(intent.reveal(), { hapticReveal: !alwaysVisible() });
+        if (onOpenHome) {
+          try { onOpenHome(); } catch (error) { logger(`[edge-dock] opening home view failed: ${error.message}`); }
+        }
         return;
       }
       if (surface !== 'rail') return;
       const raw = payload?.cellIndex;
       // A click on the rail's padding carries no cell; Number(null) would be 0.
       const index = raw === null || raw === undefined ? NaN : Number(raw);
-      if (!Number.isInteger(index) || index < 0 || index >= cells.length) return;
-      if (cells[index]?.kind === 'stat' && cells[index]?.metric === 'liveRate') {
+      const hasCell = Number.isInteger(index) && index >= 0 && index < cells.length;
+      if (hasCell && cells[index]?.kind === 'stat' && cells[index]?.metric === 'liveRate') {
         try { onToggleRateMode?.(); } catch (error) { logger(`[edge-dock] rate mode toggle failed: ${error.message}`); }
         return;
       }
+      if (onOpenHome) {
+        if (hasCell) intent.focusCell(index);
+        hideBubble();
+        try { onOpenHome(); } catch (error) { logger(`[edge-dock] opening home view failed: ${error.message}`); }
+        return;
+      }
+      if (!hasCell) return;
       if (bubbleCell !== index) {
         intent.focusCell(index);
         showBubble(index);

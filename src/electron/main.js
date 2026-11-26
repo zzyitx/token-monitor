@@ -6023,6 +6023,7 @@ function ensureEdgeDockController() {
     },
     // The same setting the widget's rate readout toggles, so both stay in step.
     onToggleRateMode: toggleDockRateMode,
+    onOpenHome: openHomeFromEdgeDock,
     onPlacementChange: ({ side, offset, displayId, floatingX }) => {
       settings.edgeDockSide = normalizeEdgeDockSide(side);
       settings.edgeDockFloatingX = normalizeEdgeDockFloatingX(floatingX);
@@ -6267,6 +6268,18 @@ function openViewFromTray(viewId) {
   // Same first-paint protection as openSettingsFromTray.
   sendStatsPresentationToRenderer({ force: true });
   sendMainWindowEvent('view:open', normalized);
+}
+
+function openHomeFromEdgeDock() {
+  if (quitRequested || screenUiSuspended) return;
+  openViewFromTray('home');
+  // Edge Dock surfaces use non-activating input, so clicking them does not
+  // activate the app on macOS; explicitly focus the app and main window.
+  if (process.platform === 'darwin') app.focus?.({ steal: true });
+  if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible()) {
+    mainWindow.focus?.();
+    sendMainWindowEvent('window:summoned');
+  }
 }
 
 function enabledTrayCodexAccounts() {

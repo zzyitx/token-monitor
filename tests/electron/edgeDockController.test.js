@@ -190,6 +190,8 @@ function createFixture(options = {}) {
     onRefreshLimits: options.onRefreshLimits,
     onRefreshLimitAccount: options.onRefreshLimitAccount,
     limitProbes: options.limitProbes,
+    onToggleRateMode: options.onToggleRateMode,
+    onOpenHome: options.onOpenHome,
     onWebSurfaceChanged: options.onWebSurfaceChanged,
     prefersReducedMotion: options.prefersReducedMotion || (() => true),
     cardSpring: options.cardSpring,
@@ -3037,4 +3039,84 @@ test('the card refreshes one quota row and follows the probes in flight', async 
   // Only the card carries quota rows.
   assert.equal((await handler({ sender: fixture.windowFor('rail').webContents }, { provider: 'codex' })).ok, false);
   assert.equal(requests.length, 1);
+});
+
+test('clicking the sidebar wakes Home, dismisses the card, and keeps live-rate toggling', (t) => {
+  const advance = mockDockClock(t);
+  let openHomeCalls = 0;
+  let rateToggles = 0;
+  const fixture = createFixture({
+    settings: { edgeDockMode: 'always', edgeDockRefreshEnabled: false },
+    onOpenHome: () => { openHomeCalls += 1; },
+    onToggleRateMode: () => { rateToggles += 1; }
+  });
+  t.after(() => fixture.controller.stop());
+  fixture.controller.setCells([
+    { id: 'claude', kind: 'provider', label: 'Claude' },
+    { id: 'stat:liveRate', kind: 'stat', metric: 'liveRate', label: 'Rate' },
+    { id: 'codex', kind: 'provider', label: 'Codex' }
+  ]);
+  const rail = fixture.windowFor('rail');
+  const bubble = fixture.windowFor('bubble');
+  const cellCenter = (index) => {
+    const layout = sentPayload(rail, 'rail').cellLayout;
+    return {
+      x: rail.bounds.x + Math.round(rail.bounds.width / 2),
+      y: rail.bounds.y + Math.round(layout.tops[index] + layout.heights[index] / 2)
+    };
+  };
+
+  // Hovering cell 0 opens its card first, then clicking wakes Home and hides the card.
+  fixture.screen.point = cellCenter(0);
+  advance(EDGE_DOCK_TIMING.bubbleDelayMs + 140);
+  fixture.ipcMain.emit('edgeDock:bubbleSize', { sender: bubble.webContents }, { cellId: 'claude', height: 180 });
+  assert.equal(bubble.opacity, 1);
+
+  fixture.ipcMain.emit('edgeDock:click', { sender: rail.webContents }, { cellIndex: 0 });
+  assert.equal(openHomeCalls, 1);
+  assert.equal(bubble.opacity, 0);
+  assert.equal(sentPayload(rail, 'rail').focusCellId, null);
+
+  // Staying on the clicked cell does not immediately reopen the card over Home.
+  advance(EDGE_DOCK_TIMING.bubbleDelayMs + 160);
+  assert.equal(bubble.opacity, 0);
+
+  // Moving to another cell still opens that cell's card normally.
+  fixture.screen.point = cellCenter(2);
+  advance(80);
+  fixture.ipcMain.emit('edgeDock:bubbleSize', { sender: bubble.webContents }, { cellId: 'codex', height: 180 });
+  assert.equal(bubble.opacity, 1);
+
+  // Clicking the rail padding also wakes Home and dismisses the open card.
+  fixture.ipcMain.emit('edgeDock:click', { sender: rail.webContents }, { cellIndex: null });
+  assert.equal(openHomeCalls, 2);
+  assert.equal(bubble.opacity, 0);
+
+  // Clicking the live-rate readout keeps switching tok/s and TPM without opening Home.
+  fixture.ipcMain.emit('edgeDock:click', { sender: rail.webContents }, { cellIndex: 1 });
+  assert.equal(rateToggles, 1);
+  assert.equal(openHomeCalls, 2);
+});
+
+test('clicking the auto-hide handle wakes Home while the refresh surface does not', (t) => {
+  let openHomeCalls = 0;
+  const fixture = createFixture({
+    settings: { edgeDockMode: 'autoHide', edgeDockRefreshEnabled: true },
+    canRefreshLimits: () => true,
+    onOpenHome: () => { openHomeCalls += 1; }
+  });
+  t.after(() => fixture.controller.stop());
+  const peek = fixture.windowFor('peek');
+  const rail = fixture.windowFor('rail');
+
+  assert.equal(rail.opacity, 0);
+  fixture.ipcMain.emit('edgeDock:click', { sender: peek.webContents }, { cellIndex: null });
+  assert.equal(rail.opacity, 1);
+  assert.equal(openHomeCalls, 1);
+
+  // Once the peek window switches to the refresh button, edgeDock:click is ignored.
+  fixture.paintPeek();
+  assert.equal(sentPayload(peek, 'peek').peekMode, 'refresh');
+  fixture.ipcMain.emit('edgeDock:click', { sender: peek.webContents }, { cellIndex: null });
+  assert.equal(openHomeCalls, 1);
 });

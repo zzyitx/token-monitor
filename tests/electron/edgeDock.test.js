@@ -1168,6 +1168,14 @@ test('the sessions rate line carries no unreachable tooltip', () => {
   assert.doesNotMatch(i18n, /'edgeDock\.rate\.reading'/);
 });
 
+test('clicking the sidebar is wired in main to wake the window on Home', () => {
+  const main = fs.readFileSync(path.join(rendererDir, '..', 'main.js'), 'utf8');
+  assert.match(main, /createEdgeDockController\(\{[\s\S]*?onOpenHome: openHomeFromEdgeDock/);
+  const helper = main.slice(main.indexOf('function openHomeFromEdgeDock('), main.indexOf('function enabledTrayCodexAccounts('));
+  assert.match(helper, /openViewFromTray\('home'\)/);
+  assert.match(helper, /app\.focus\?\.\(\{ steal: true \}\)/);
+});
+
 // A repaint rebuilds the card and restores the scroll of the container that scrolls.
 // That container differs by card: a provider card and the grouped Sessions card use
 // `.edge-dock-accounts`, while the ungrouped Sessions card's list is

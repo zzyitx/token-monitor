@@ -5,6 +5,7 @@
 module.exports = /** @satisfies {import('../../limits/accounts').AccountDeclaration} */ ({
   id: 'codex',
   sources: [
+    { id: 'api', kind: 'file', relation: 'alternative', products: ['codex'], labelKey: 'settings.codex.sub2Source', descriptionKey: 'settings.codex.sub2SourceDescription' },
     { id: 'oauth', kind: 'oauth', relation: 'alternative', products: ['codex'], labelKey: 'settings.limits.sources.oauth', descriptionKey: 'settings.limits.sources.oauthDescription' },
     { id: 'app', kind: 'desktop', relation: 'alternative', products: ['codex'], labelKey: 'settings.limits.sources.desktop', descriptionKey: 'settings.limits.sources.desktopDescription' },
     { id: 'cli', kind: 'cli', relation: 'alternative', products: ['codex'], labelKey: 'settings.limits.sources.cli', descriptionKey: 'settings.limits.sources.cliDescription' }

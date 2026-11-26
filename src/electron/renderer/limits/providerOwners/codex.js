@@ -61,6 +61,7 @@ function renderCodexAccounts() {
   const accounts = state.settings?.codexManagedAccounts || [];
   if (!accountList) accountList = window.TokenMonitorLegacyAccountList.create({
       sourceLabel: (_account, reading) => {
+        if (reading?.source === 'api') return t('settings.codex.sub2Source');
         const source = reading?.source === 'rpc' ? reading.sourceDetail : reading?.source;
         return t(`settings.limits.sources.${source === 'app' ? 'desktop' : source === 'cli' ? 'cli' : 'oauth'}`);
       },

@@ -20,6 +20,7 @@ const {
   codexStoredAccountId
 } = require('./auth');
 const { hashKey } = require('../../hashKey');
+const { selectsSub2Gateway, fetchSub2Quota, SUB2_ACCOUNT_KEY } = require('./sub2Quota');
 const {
   TOKEN_MONITOR_USER_AGENT,
   cleanPlanText,
@@ -360,16 +361,20 @@ function codexBackendPaths(baseUrl) {
   return CODEX_BACKEND_PATHS[codexBackendPathStyle(baseUrl)];
 }
 
-function codexChatGptBaseUrl(deps = {}) {
+function readCodexConfig(deps) {
   const env = deps.env || process.env;
   const read = deps.readFileSync || fs.readFileSync;
   const base = env.CODEX_HOME || path.join(os.homedir(), '.codex');
   const configPath = deps.codexConfigPath || path.join(base, 'config.toml');
   try {
-    const parsed = parseCodexChatGptBaseUrl(read(configPath, 'utf8'));
-    if (parsed) return normalizeCodexChatGptBaseUrl(parsed);
-  } catch (_) {}
-  return CODEX_CHATGPT_BASE_URL;
+    return read(configPath, 'utf8');
+  } catch (_) {
+    return '';
+  }
+}
+
+function codexChatGptBaseUrl(deps = {}) {
+  return normalizeCodexChatGptBaseUrl(parseCodexChatGptBaseUrl(readCodexConfig(deps)));
 }
 
 function parseCodexResetCreditsPayload(payload, nowMs = Date.now()) {
@@ -1397,11 +1402,14 @@ async function fetchCodexLimits(options = {}, deps = {}) {
       return false;
     });
   let includeLiveAccount = options.includeLiveCodexAccount !== false;
+  const liveSub2 = includeLiveAccount && scope?.sourceDetail !== 'managed'
+    && selectsSub2Gateway(String(readCodexConfig(deps) || ''));
   if (scope) {
     if (scope.sourceDetail) {
       includeLiveAccount = includeLiveAccount && scope.sourceDetail !== 'managed';
     } else if (scope.accountKey) {
-      includeLiveAccount = includeLiveAccount && readLiveCodexIdentity(deps).accountKey === scope.accountKey;
+      includeLiveAccount = includeLiveAccount
+        && (liveSub2 ? SUB2_ACCOUNT_KEY : readLiveCodexIdentity(deps).accountKey) === scope.accountKey;
     }
   }
   // A scoped refresh of the live row reads whichever account is signed in now.
@@ -1411,11 +1419,12 @@ async function fetchCodexLimits(options = {}, deps = {}) {
   // would put the whole provider into backoff, retrying an account that is
   // gone. The next provider-wide poll marks the missing identity unavailable.
   const liveInScope = (live) => !scope || rowMatchesScope(live, scope);
+  const readLive = () => liveSub2 ? fetchSub2Quota(deps, nowMs) : fetchLiveCodexAccount(deps, nowMs, managedAccounts);
   // Single live account: keep the original single-provider shape (and error
   // propagation) so a signed-out/not-configured state surfaces as before.
   if (managedAccounts.length === 0) {
     if (!includeLiveAccount) return [];
-    const live = await fetchLiveCodexAccount(deps, nowMs);
+    const live = await readLive();
     return liveInScope(live) ? live : [];
   }
 
@@ -1436,7 +1445,7 @@ async function fetchCodexLimits(options = {}, deps = {}) {
   // only live account just drops out, leaving the managed accounts.
   if (includeLiveAccount) {
     try {
-      const live = await fetchLiveCodexAccount(deps, nowMs, managedAccounts);
+      const live = await readLive();
       if (liveInScope(live)) {
         providers.push(live);
         markSeen(live);

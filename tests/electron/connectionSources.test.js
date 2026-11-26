@@ -116,7 +116,9 @@ test('sourceDetail takes precedence and several accounts can light several lanes
   assert.deepEqual(renderConnection('codex', [{ source: 'oauth', sourceDetail: 'managed', status: 'ok' }]).live, ['oauth']);
   const both = renderConnection('codex', [{ source: 'oauth', status: 'ok' }, { source: 'rpc', sourceDetail: 'app', status: 'ok' }]);
   assert.deepEqual(both.live, ['oauth', 'desktop']);
-  assert.deepEqual(both.names, ['OAuth', 'Desktop app', null]);
+  assert.deepEqual(both.names, [null, 'OAuth', 'Desktop app', null]);
+  const sub2 = renderConnection('codex', [{ source: 'api', status: 'ok' }]);
+  assert.deepEqual(sub2.names, ['Sub2API', null, null, null]);
 });
 
 test('a single-source provider is live on any fresh reading', () => {

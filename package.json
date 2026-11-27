@@ -131,7 +131,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "Javis603",
+        "owner": "zzyitx",
         "repo": "token-monitor"
       }
     ]

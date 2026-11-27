@@ -1,0 +1,20 @@
+{
+  "tmApi": 1,
+  "id": "sub2-activity",
+  "version": "1.1.1",
+  "name": "Sub2 用户用量",
+  "description": "同时查看年度热力图与各用户用量排行，支持日期查询、费用切换和分页。",
+  "ui": "ui.mjs",
+  "css": ["panel.css"],
+  "backend": "backend.cjs",
+  "files": ["ui.mjs", "panel.css", "backend.cjs", "README.md"],
+  "views": [{ "id": "heatmap", "title": "Sub2 用户用量", "surfaces": ["page"], "defaultSurfaces": ["page"] }],
+  "settings": {
+    "version": 1,
+    "fields": [{
+      "id": "panelUrl", "type": "string", "label": "Sub2 额度面板地址",
+      "description": "填写你有权访问的额度面板根地址，保留部署子路径。",
+      "default": "http://127.0.0.1:8000", "minLength": 1, "maxLength": 2048
+    }]
+  }
+}

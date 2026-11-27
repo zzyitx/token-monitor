@@ -1,0 +1,47 @@
+{
+  "tmApi": 1,
+  "id": "qianwen-account",
+  "name": {
+    "en": "Qianwen AI account",
+    "zh-CN": "千问 AI 平台"
+  },
+  "description": {
+    "en": "Reads the available account balance and Token Plan quota through the signed-in Qianwen CLI.",
+    "zh-CN": "使用已登录的千问 CLI 读取充值账户可用余额和 Token Plan 套餐额度。"
+  },
+  "version": "0.1.1",
+  "presentation": {
+    "icon": { "native": "qoder" }
+  },
+  "engines": {
+    "tokenMonitor": ">=0.98.0"
+  },
+  "backend": "backend.cjs",
+  "files": [
+    "backend.cjs",
+    "readings.cjs",
+    "README.md"
+  ],
+  "limits": [
+    {
+      "id": "balance",
+      "name": {
+        "en": "Qianwen AI balance",
+        "zh-CN": "千问 AI 可用余额"
+      },
+      "capabilities": [
+        "cli"
+      ]
+    },
+    {
+      "id": "plan",
+      "name": {
+        "en": "Qianwen Token Plan",
+        "zh-CN": "千问 Token Plan"
+      },
+      "capabilities": [
+        "cli"
+      ]
+    }
+  ]
+}

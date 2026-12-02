@@ -9,18 +9,32 @@
     "en": "Reads the available account balance and Token Plan quota through the signed-in Qianwen CLI.",
     "zh-CN": "使用已登录的千问 CLI 读取充值账户可用余额和 Token Plan 套餐额度。"
   },
-  "version": "0.1.1",
+  "version": "0.2.0",
   "presentation": {
     "icon": { "native": "qoder" }
   },
   "engines": {
     "tokenMonitor": ">=0.98.0"
   },
+  "ui": "settings.mjs",
   "backend": "backend.cjs",
   "files": [
+    "settings.mjs",
     "backend.cjs",
     "readings.cjs",
     "README.md"
+  ],
+  "views": [
+    {
+      "id": "auth",
+      "title": {
+        "en": "Qianwen CLI authorization",
+        "zh-CN": "千问 CLI 授权"
+      },
+      "surfaces": [
+        "settings"
+      ]
+    }
   ],
   "limits": [
     {
@@ -31,7 +45,8 @@
       },
       "capabilities": [
         "cli"
-      ]
+      ],
+      "settingsView": "auth"
     },
     {
       "id": "plan",
@@ -41,7 +56,8 @@
       },
       "capabilities": [
         "cli"
-      ]
+      ],
+      "settingsView": "auth"
     }
   ]
 }
